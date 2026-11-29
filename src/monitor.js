@@ -25,6 +25,7 @@ export async function checkIntegration(integration, options = {}) {
       headers: { Accept: 'application/json', 'User-Agent': 'FinTech-Integration-Monitor/1.0' },
     });
     const latencyMs = Date.now() - startedAt;
+    await response.body?.cancel();
     return {
       id: integration.id,
       name: integration.name,
