@@ -32,3 +32,29 @@ test('history retains only the configured number of newest results', () => {
   assert.deepEqual(history.list().one.map((item) => item.latencyMs), [3, 2]);
 });
 
+for (const status of [200, 503]) {
+  test(`cancels the unused response body for HTTP ${status}`, async () => {
+    let cancelled = false;
+    const body = new ReadableStream({
+      cancel() { cancelled = true; },
+    });
+    const result = await checkIntegration(
+      { id: 'bank', name: 'Bank', url: 'https://example.test', degradedAfterMs: Infinity },
+      { fetchImpl: async () => new Response(body, { status }) },
+    );
+
+    assert.equal(cancelled, true);
+    assert.equal(result.statusCode, status);
+    assert.equal(result.status, status === 200 ? 'healthy' : 'down');
+  });
+}
+
+test('handles a response with no body', async () => {
+  const result = await checkIntegration(
+    { id: 'bank', name: 'Bank', url: 'https://example.test', degradedAfterMs: Infinity },
+    { fetchImpl: async () => new Response(null, { status: 204 }) },
+  );
+  assert.equal(result.status, 'healthy');
+  assert.equal(result.statusCode, 204);
+});
+
